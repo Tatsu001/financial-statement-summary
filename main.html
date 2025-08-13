@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>財務データ概要</title>
+    <style>
+        body {
+            font-family: 'Hiragino Sans', 'メイリオ', sans-serif;
+            margin: 0;
+            margin-left: 320px;
+            background-color: #f0f0f0;
+        }
+        
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 300px;
+            height: 100vh;
+            background: white;
+            z-index: 1000;
+            box-shadow: 2px 0 8px rgba(0,0,0,0.1);
+            padding: 20px;
+            overflow-y: auto;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        
+        .bs-section {
+            margin: 40px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .pl-section {
+            margin: 40px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .cf-section {
+            margin: 40px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin: 10px 0 20px 0;
+        }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        label {
+            font-weight: bold;
+        }
+        
+        select {
+            padding: 8px 15px;
+            font-size: 14px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            background: white;
+        }
+        
+        /* 1. 貸借対照表 */
+        
+        .bs-container {
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            gap: 60px;
+            background: #f8f9fa;
+            padding: 20px;
+            max-width: 800px;
+            margin: 20px auto;
+            min-height: 450px;
+        }
+        
+        .bs-assets-side {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .bs-liabilities-equity-side {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .bs-cell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            padding: 0px;
+            width: 150px;
+            border-radius: 8px;
+            box-shadow: 2px 2px 8px rgba(0,0,0,0.2);
+            transition: height 0.5s ease;
+            margin: 0;
+            box-sizing: border-box;
+        }
+        
+        .bs-assets {
+            background: #5580eb;
+        }
+        
+        .bs-liabilities {
+            background: #dc3545;
+        }
+        
+        .bs-equity {
+            background: #ffd700;
+            color: #333;
+        }
+        
+        .bs-amount {
+            font-size: 20px;
+            margin-top: 10px;
+        }
+        
+        .bs-label {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+        
+        /* 2. 損益計算書 */
+        
+        .pl-waterfall {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            background: white;
+            border-radius: 8px;
+            min-height: 500px;
+            gap: 25px;
+            position: relative;
+        }
+        
+        .pl-waterfall::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: #ddd;
+            top: 50%;
+            left: 0;
+            z-index: 1;
+        }
+        
+        .pl-step {
+            width: 130px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+            height: 450px;
+        }
+        
+        .pl-bar {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            border: 2px solid #333;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 2px 2px 6px rgba(0,0,0,0.2);
+            transition: all 0.5s ease;
+            position: absolute;
+            box-sizing: border-box;
+        }
+        
+        .pl-label-external {
+            position: absolute;
+            font-size: 13px;
+            font-weight: bold;
+            color: #333;
+            white-space: nowrap;
+            text-align: center;
+            width: 100%;
+            z-index: 3;
+        }
+        
+        .pl-amount-external {
+            position: absolute;
+            font-size: 15px;
+            font-weight: bold;
+            color: #333;
+            white-space: nowrap;
+            text-align: center;
+            width: 100%;
+            z-index: 3;
+        }
+        
+        .pl-bar.positive {
+            bottom: 50%;
+            transform: translateY(0);
+        }
+        
+        .pl-bar.negative {
+            top: 50%;
+            transform: translateY(0);
+        }
+        
+        .pl-label {
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+        
+        .pl-amount {
+            font-size: 15px;
+            margin-top: 5px;
+        }
+        
+        .pl-description {
+            position: absolute;
+            bottom: -35px;
+            font-size: 12px;
+            color: #666;
+            white-space: nowrap;
+            text-align: center;
+            width: 100%;
+            z-index: 3;
+        }
+        
+        /* 3. キャッシュフロー */
+        
+        .cf-diagram {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 40px 20px;
+            background: white;
+            border-radius: 8px;
+            min-height: 400px;
+        }
+        
+        .cf-box {
+            width: 180px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: bold;
+            position: relative;
+            box-shadow: 3px 3px 10px rgba(0,0,0,0.2);
+            border-radius: 8px;
+            transition: height 0.5s ease;
+            box-sizing: border-box;
+        }
+        
+        .cf-label-external {
+            position: absolute;
+            font-size: 16px;
+            font-weight: bold;
+            color: #333;
+            white-space: nowrap;
+            text-align: center;
+            width: 100%;
+            z-index: 3;
+        }
+        
+        .cf-amount-external {
+            position: absolute;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            white-space: nowrap;
+            text-align: center;
+            width: 100%;
+            z-index: 3;
+        }
+        
+        .cf-operating {
+            background: #b19cd9;
+            color: #333;
+        }
+        
+        .cf-investing {
+            background: #f4c2a0;
+            color: #333;
+        }
+        
+        .cf-financing {
+            background: #90c86e;
+            color: #333;
+        }
+        
+        .cf-arrow {
+            position: absolute;
+            font-size: 60px;
+            color: #333;
+            opacity: 0.8;
+            transition: all 0.3s ease;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .arrow-up {
+            top: -50px;
+        }
+        
+        .arrow-down {
+            bottom: -50px;
+        }
+        
+        .cf-amount {
+            font-size: 20px;
+            margin-top: 15px;
+            text-align: center;
+        }
+        
+        .cf-label {
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+        
+        .data-info {
+            margin: 20px 0;
+            padding: 15px;
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            border-radius: 4px;
+        }
+        
+        .negative {
+            color: #d32f2f;
+        }
+        
+        h2 {
+            color: #333;
+            border-bottom: 2px solid #2196f3;
+            padding-bottom: 10px;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h1>財務データ概要</h1>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="company">企業選択:</label>
+                <select id="company">
+                    <option value="">読み込み中...</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="period">表示期間:</label>
+                <select id="period">
+                    <option value="">期間を選択してください</option>
+                </select>
+            </div>
+        </div>
+        
+    </div>
+    
+    <div class="container">
+        
+        <h2>1. 貸借対照表（バランスシート）</h2>
+        <div class="bs-section">
+            <div class="bs-container">
+                <div class="bs-assets-side">
+                    <div class="bs-cell bs-assets" id="bs-assets">
+                        <div class="bs-label">資産</div>
+                        <div class="bs-amount">データなし</div>
+                    </div>
+                </div>
+                <div class="bs-liabilities-equity-side">
+                    <div class="bs-cell bs-liabilities" id="bs-liabilities">
+                        <div class="bs-label">負債</div>
+                        <div class="bs-amount">データなし</div>
+                    </div>
+                    <div class="bs-cell bs-equity" id="bs-equity">
+                        <div class="bs-label">純資産</div>
+                        <div class="bs-amount">データなし</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <h2>2. 損益計算書</h2>
+        <div class="pl-section">
+            <div class="pl-waterfall" id="pl-waterfall">
+                <div class="pl-step">
+                    <div class="pl-bar" id="pl-revenue" style="background: #ffd700;"></div>
+                    <div class="pl-label-external" id="pl-revenue-label">売上高</div>
+                    <div class="pl-amount-external" id="pl-revenue-amount">データなし</div>
+                </div>
+                <div class="pl-step">
+                    <div class="pl-bar" id="pl-gross" style="background: #ffa500;"></div>
+                    <div class="pl-label-external" id="pl-gross-label">売上総利益</div>
+                    <div class="pl-amount-external" id="pl-gross-amount">データなし</div>
+                </div>
+                <div class="pl-step">
+                    <div class="pl-bar" id="pl-operating" style="background: #ff6b35;"></div>
+                    <div class="pl-label-external" id="pl-operating-label">営業利益</div>
+                    <div class="pl-amount-external" id="pl-operating-amount">データなし</div>
+                </div>
+                <div class="pl-step">
+                    <div class="pl-bar" id="pl-ordinary" style="background: #dc3545;"></div>
+                    <div class="pl-label-external" id="pl-ordinary-label">経常利益</div>
+                    <div class="pl-amount-external" id="pl-ordinary-amount">データなし</div>
+                </div>
+                <div class="pl-step">
+                    <div class="pl-bar" id="pl-net" style="background: #8b0000;"></div>
+                    <div class="pl-label-external" id="pl-net-label">純利益</div>
+                    <div class="pl-amount-external" id="pl-net-amount">データなし</div>
+                </div>
+            </div>
+        </div>
+        
+        <h2>3. キャッシュフロー</h2>
+        <div class="cf-section">
+            <div class="cf-diagram">
+                <div class="cf-box cf-operating" id="cf-operating">
+                    <span class="cf-arrow" id="cf-operating-arrow">↑</span>
+                    <div class="cf-label-external" id="cf-operating-label">営業C/F</div>
+                    <div class="cf-amount-external" id="cf-operating-amount">データなし</div>
+                </div>
+                <div class="cf-box cf-investing" id="cf-investing">
+                    <span class="cf-arrow" id="cf-investing-arrow">↑</span>
+                    <div class="cf-label-external" id="cf-investing-label">投資C/F</div>
+                    <div class="cf-amount-external" id="cf-investing-amount">データなし</div>
+                </div>
+                <div class="cf-box cf-financing" id="cf-financing">
+                    <span class="cf-arrow" id="cf-financing-arrow">↑</span>
+                    <div class="cf-label-external" id="cf-financing-label">財務C/F</div>
+                    <div class="cf-amount-external" id="cf-financing-amount">データなし</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let financialData = {};
+        let availableCompanies = [];
+        
+        async function loadCompanies() {
+            try {
+                const response = await fetch('/api/companies');
+                if (response.ok) {
+                    availableCompanies = await response.json();
+                    updateCompanySelect();
+                }
+            } catch (error) {
+                console.error('企業データの読み込みに失敗しました:', error);
+            }
+        }
+        
+        function updateCompanySelect() {
+            const companySelect = document.getElementById('company');
+            companySelect.innerHTML = '<option value="">企業を選択してください</option>';
+            
+            availableCompanies.forEach(company => {
+                const option = document.createElement('option');
+                option.value = company.id;
+                option.textContent = company.name;
+                companySelect.appendChild(option);
+            });
+        }
+        
+        async function loadFinancialData(companyId) {
+            try {
+                const response = await fetch(`/api/data?company=${companyId}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    financialData[companyId] = data;
+                    updatePeriodOptions();
+                }
+            } catch (error) {
+                console.error('財務データの読み込みに失敗しました:', error);
+            }
+        }
+        
+        function updateDisplay() {
+            const company = document.getElementById('company').value;
+            const period = document.getElementById('period').value;
+            
+            
+            if (financialData[company] && financialData[company][period]) {
+                const data = financialData[company][period];
+                
+                updateBalanceSheet(data);
+                updateProfitLoss(data);
+                updateCashFlow(data);
+                
+                document.querySelectorAll('.pl-amount, .cf-amount, .bs-amount').forEach(el => {
+                    if (el.textContent.includes('-')) {
+                        el.classList.add('negative');
+                    } else {
+                        el.classList.remove('negative');
+                    }
+                });
+            } else {
+                resetDisplay();
+            }
+        }
+        
+        function updateBalanceSheet(data) {
+            const maxValue = Math.max(data.assets, data.liabilities + data.equity);
+            const scale = 350 / maxValue;
+            const paddingOffset = 40;
+            
+            const equityHeight = data.equity * scale;
+            const assetsHeight = data.assets * scale;
+            const liabilitiesHeight = data.liabilities* scale;
+            
+            document.getElementById('bs-assets').style.height = `${assetsHeight}px`;
+            document.getElementById('bs-liabilities').style.height = `${liabilitiesHeight}px`;
+            document.getElementById('bs-equity').style.height = `${equityHeight}px`;
+            
+            document.querySelector('#bs-assets .bs-amount').textContent = `${data.assets.toFixed(1)}億円`;
+            document.querySelector('#bs-liabilities .bs-amount').textContent = `${data.liabilities.toFixed(1)}億円`;
+            document.querySelector('#bs-equity .bs-amount').textContent = `${data.equity.toFixed(1)}億円`;
+        }
+        
+        function updateProfitLoss(data) {
+            const allValues = [
+                Math.abs(data.revenue),
+                Math.abs(data.revenue * 0.6),
+                Math.abs(data.operatingProfit),
+                Math.abs(data.ordinaryProfit), 
+                Math.abs(data.netProfit)
+            ];
+            const maxValue = Math.max(...allValues);
+            const scale = 180 / maxValue;
+            
+            const elements = [
+                { id: 'pl-revenue', rawValue: data.revenue, text: `${data.revenue.toFixed(1)}億円` },
+                { id: 'pl-gross', rawValue: data.revenue * 0.6, text: `${(data.revenue * 0.6).toFixed(1)}億円` },
+                { id: 'pl-operating', rawValue: data.operatingProfit, text: `${data.operatingProfit.toFixed(1)}億円` },
+                { id: 'pl-ordinary', rawValue: data.ordinaryProfit, text: `${data.ordinaryProfit.toFixed(1)}億円` },
+                { id: 'pl-net', rawValue: data.netProfit, text: `${data.netProfit.toFixed(1)}億円` }
+            ];
+            
+            elements.forEach(el => {
+                const height = Math.abs(el.rawValue) * scale;
+                const barElement = document.getElementById(el.id);
+                const labelElement = document.getElementById(el.id + '-label');
+                const amountElement = document.getElementById(el.id + '-amount');
+                
+                barElement.style.height = `${height}px`;
+                
+                if (el.rawValue >= 0) {
+                    barElement.classList.remove('negative');
+                    barElement.classList.add('positive');
+                    barElement.style.bottom = '50%';
+                    barElement.style.top = 'auto';
+                    labelElement.style.bottom = '44%';
+                    labelElement.style.top = 'auto';
+                    amountElement.style.bottom = '40%';
+                    amountElement.style.top = 'auto';
+                } else {
+                    barElement.classList.remove('positive');
+                    barElement.classList.add('negative');
+                    barElement.style.top = '50%';
+                    barElement.style.bottom = 'auto';
+                    labelElement.style.top = '44%';
+                    labelElement.style.bottom = 'auto';
+                    amountElement.style.top = '40%';
+                    amountElement.style.bottom = 'auto';
+                }
+                
+                labelElement.textContent = el.id.replace('pl-', '').replace('revenue', '売上高').replace('gross', '売上総利益').replace('operating', '営業利益').replace('ordinary', '経常利益').replace('net', '純利益');
+                amountElement.textContent = el.text;
+            });
+        }
+        
+        function updateCashFlow(data) {
+            const cfData = [
+                { id: 'cf-operating', value: data.operatingCF, arrowId: 'cf-operating-arrow' },
+                { id: 'cf-investing', value: data.investingCF, arrowId: 'cf-investing-arrow' },
+                { id: 'cf-financing', value: data.financingCF, arrowId: 'cf-financing-arrow' }
+            ];
+            
+            const maxAbsValue = Math.max(...cfData.map(d => Math.abs(d.value)));
+            const scale = 250 / maxAbsValue;
+            
+            cfData.forEach(cf => {
+                const height = Math.abs(cf.value) * scale;
+                const boxElement = document.getElementById(cf.id);
+                const arrow = document.getElementById(cf.arrowId);
+                const labelElement = document.getElementById(cf.id.replace('cf-', 'cf-') + '-label');
+                const amountElement = document.getElementById(cf.id.replace('cf-', 'cf-') + '-amount');
+                
+                boxElement.style.height = `${height}px`;
+                
+                if (cf.value >= 0) {
+                    arrow.textContent = '↑';
+                    arrow.className = 'cf-arrow arrow-up';
+                    labelElement.style.top = '100%';
+                    labelElement.style.bottom = 'auto';
+                    labelElement.style.marginTop = '15px';
+                    amountElement.style.top = '100%';
+                    amountElement.style.bottom = 'auto';
+                    amountElement.style.marginTop = '35px';
+                } else {
+                    arrow.textContent = '↓';
+                    arrow.className = 'cf-arrow arrow-down';
+                    labelElement.style.bottom = '100%';
+                    labelElement.style.top = 'auto';
+                    labelElement.style.marginBottom = '15px';
+                    amountElement.style.bottom = '100%';
+                    amountElement.style.top = 'auto';
+                    amountElement.style.marginBottom = '35px';
+                }
+            });
+            
+            document.getElementById('cf-operating-amount').textContent = `${data.operatingCF.toFixed(1)}億円`;
+            document.getElementById('cf-investing-amount').textContent = `${data.investingCF.toFixed(1)}億円`;
+            document.getElementById('cf-financing-amount').textContent = `${data.financingCF.toFixed(1)}億円`;
+        }
+        
+        function resetDisplay() {
+            document.querySelector('#bs-assets .bs-amount').textContent = 'データなし';
+            document.querySelector('#bs-liabilities .bs-amount').textContent = 'データなし';
+            document.querySelector('#bs-equity .bs-amount').textContent = 'データなし';
+            
+            document.getElementById('bs-assets').style.height = '200px';
+            document.getElementById('bs-liabilities').style.height = '100px';
+            document.getElementById('bs-equity').style.height = '100px';
+            
+            document.querySelectorAll('.pl-amount, .cf-amount').forEach(el => {
+                el.textContent = 'データなし';
+                el.classList.remove('negative');
+            });
+            
+            document.querySelectorAll('.pl-bar').forEach(el => {
+                el.style.height = '60px';
+                el.style.bottom = '50%';
+                el.style.top = 'auto';
+                el.classList.remove('positive', 'negative');
+            });
+            
+            document.querySelectorAll('.pl-label-external').forEach(el => {
+                el.style.top = 'auto';
+                el.style.bottom = 'auto';
+            });
+            
+            document.querySelectorAll('.pl-amount-external').forEach(el => {
+                el.style.top = 'auto';
+                el.style.bottom = 'auto';
+            });
+            
+            document.querySelectorAll('.cf-box').forEach(el => {
+                el.style.height = '120px';
+            });
+            
+            document.querySelectorAll('.cf-arrow').forEach(el => {
+                el.textContent = '↑';
+                el.className = 'cf-arrow arrow-up';
+            });
+            
+            document.querySelectorAll('.cf-label-external').forEach(el => {
+                el.style.top = 'auto';
+                el.style.bottom = 'auto';
+                el.style.marginTop = '';
+                el.style.marginBottom = '';
+            });
+            
+            document.querySelectorAll('.cf-amount-external').forEach(el => {
+                el.style.top = 'auto';
+                el.style.bottom = 'auto';
+                el.style.marginTop = '';
+                el.style.marginBottom = '';
+            });
+        }
+        
+        function updatePeriodOptions() {
+            const company = document.getElementById('company').value;
+            const periodSelect = document.getElementById('period');
+            
+            periodSelect.innerHTML = '<option value="">期間を選択してください</option>';
+            
+            if (financialData[company]) {
+                const periods = Object.keys(financialData[company]).sort().reverse();
+                periods.forEach(period => {
+                    const option = document.createElement('option');
+                    option.value = period;
+                    option.textContent = period.replace('/', '年') + '月期';
+                    periodSelect.appendChild(option);
+                });
+                
+                if (periods.length > 0) {
+                    const latestPeriod = periods[0];
+                    const minPeriod = periods[periods.length - 1];
+                }
+            }
+            
+            updateDisplay();
+        }
+        
+        document.getElementById('company').addEventListener('change', async (e) => {
+            if (e.target.value) {
+                resetDisplay();
+                document.getElementById('period').value = '';
+                await loadFinancialData(e.target.value);
+            } else {
+                resetDisplay();
+                document.getElementById('period').innerHTML = '<option value="">期間を選択してください</option>';
+            }
+        });
+        
+        document.getElementById('period').addEventListener('change', updateDisplay);
+        
+        window.addEventListener('load', async () => {
+            await loadCompanies();
+        });
+    </script>
+</body>
+</html>
