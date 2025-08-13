@@ -610,19 +610,18 @@
                 { id: 'cf-financing', value: data.financingCF, arrowId: 'cf-financing-arrow' }
             ];
             
-            const maxAbsValue = Math.max(...cfData.map(d => Math.abs(d.value)));
+            const validCfData = cfData.filter(d => d.value !== undefined && d.value !== null);
+            const maxAbsValue = validCfData.length > 0 ? Math.max(...validCfData.map(d => Math.abs(d.value))) : 1;
             const scale = 250 / maxAbsValue;
             
             cfData.forEach(cf => {
-                const height = Math.abs(cf.value) * scale;
                 const boxElement = document.getElementById(cf.id);
                 const arrow = document.getElementById(cf.arrowId);
                 const labelElement = document.getElementById(cf.id.replace('cf-', 'cf-') + '-label');
                 const amountElement = document.getElementById(cf.id.replace('cf-', 'cf-') + '-amount');
                 
-                boxElement.style.height = `${height}px`;
-                
-                if (cf.value >= 0) {
+                if (cf.value === undefined || cf.value === null) {
+                    boxElement.style.height = '120px';
                     arrow.textContent = '↑';
                     arrow.className = 'cf-arrow arrow-up';
                     labelElement.style.top = '100%';
@@ -631,21 +630,33 @@
                     amountElement.style.top = '100%';
                     amountElement.style.bottom = 'auto';
                     amountElement.style.marginTop = '35px';
+                    amountElement.textContent = 'データなし';
                 } else {
-                    arrow.textContent = '↓';
-                    arrow.className = 'cf-arrow arrow-down';
-                    labelElement.style.bottom = '100%';
-                    labelElement.style.top = 'auto';
-                    labelElement.style.marginBottom = '15px';
-                    amountElement.style.bottom = '100%';
-                    amountElement.style.top = 'auto';
-                    amountElement.style.marginBottom = '35px';
+                    const height = Math.abs(cf.value) * scale;
+                    boxElement.style.height = `${height}px`;
+                    
+                    if (cf.value >= 0) {
+                        arrow.textContent = '↑';
+                        arrow.className = 'cf-arrow arrow-up';
+                        labelElement.style.top = '100%';
+                        labelElement.style.bottom = 'auto';
+                        labelElement.style.marginTop = '15px';
+                        amountElement.style.top = '100%';
+                        amountElement.style.bottom = 'auto';
+                        amountElement.style.marginTop = '35px';
+                    } else {
+                        arrow.textContent = '↓';
+                        arrow.className = 'cf-arrow arrow-down';
+                        labelElement.style.bottom = '100%';
+                        labelElement.style.top = 'auto';
+                        labelElement.style.marginBottom = '15px';
+                        amountElement.style.bottom = '100%';
+                        amountElement.style.top = 'auto';
+                        amountElement.style.marginBottom = '35px';
+                    }
+                    amountElement.textContent = `${cf.value.toFixed(1)}億円`;
                 }
             });
-            
-            document.getElementById('cf-operating-amount').textContent = `${data.operatingCF.toFixed(1)}億円`;
-            document.getElementById('cf-investing-amount').textContent = `${data.investingCF.toFixed(1)}億円`;
-            document.getElementById('cf-financing-amount').textContent = `${data.financingCF.toFixed(1)}億円`;
         }
         
         function resetDisplay() {

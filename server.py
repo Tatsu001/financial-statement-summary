@@ -137,9 +137,9 @@ class FinancialDataHandler(SimpleHTTPRequestHandler):
                 if year in converted:
                     try:
                         converted[year].update({
-                            'operatingCF': float(row[1]) / 100000000 if row[1] and row[1] != '-' else 0,
-                            'investingCF': float(row[2]) / 100000000 if row[2] and row[2] != '-' else 0,
-                            'financingCF': float(row[3]) / 100000000 if row[3] and row[3] != '-' else 0
+                            'operatingCF': float(row[1]) / 100000000 if row[1] and row[1] != '-' else None,
+                            'investingCF': float(row[2]) / 100000000 if row[2] and row[2] != '-' else None,
+                            'financingCF': float(row[3]) / 100000000 if row[3] and row[3] != '-' else None
                         })
                     except (ValueError, IndexError):
                         continue
